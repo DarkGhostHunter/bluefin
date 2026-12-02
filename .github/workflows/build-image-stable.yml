@@ -10,7 +10,7 @@ on:
       - ".github/workflows/*validate*.yml"
       - "system_files/shared/etc/bazaar/**"
   schedule:
-    - cron: "0 1 * * TUE" # Every Tuesday at 1:00 AM UTC (same as bluefin-lts)
+    - cron: "0 9 * * MON" # Every Monday at 9:00 AM UTC
   workflow_call:
   workflow_dispatch:
 
@@ -31,8 +31,14 @@ jobs:
       matrix:
         brand_name: ["bluefin"]
     with:
-      # Pin stable to a kernel if needed, like for ZFS compatibility
-      # kernel_pin: 7.0.12-201.fc44.x86_64
+      # Fork: stable is pinned to pair with the akmods-nvidia-lts (NVIDIA 580.x LTS
+      # driver) and akmods main-45 artifacts. Before bumping, confirm the matching
+      # ghcr.io tags akmods:main-45-<kernel> and akmods-nvidia-lts:main-45-<kernel> exist.
+      # The pin must be the full `uname -r` release (with arch suffix, as in the
+      # akmods image ostree.linux label) because it becomes the ostree.linux label
+      # and the /usr/lib/modules/<release> path used by the secureboot check.
+      kernel_pin: 7.3.3-300.fc45.x86_64
+      image_flavors: '["nvidia-lts"]'
       brand_name: ${{ matrix.brand_name }}
       stream_name: stable
 
@@ -44,4 +50,4 @@ jobs:
     secrets: inherit
     uses: ./.github/workflows/generate-release.yml
     with:
-      stream_name: '["stable", "stable-daily"]'
+      stream_name: '["stable"]'
